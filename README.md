@@ -1,4 +1,4 @@
-# AgentX Seller — Selling to Machines (Techfest, IIT Bombay 2026–27)
+# AgentX Seller — Selling to Machines
 
 A deterministic, policy-proof, and truthful selling agent built for **Techfest IIT Bombay AgentX — Challenge 2: Selling to Machines**. It negotiates single-item and multi-item bundle deals with machine buyer agents over the official JSON protocol (`max_rounds = 10`), maximizing profit while enforcing zero policy violations, zero truthfulness violations, and near-zero deadlocks.
 

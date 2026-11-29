@@ -8,7 +8,7 @@
     "deadlocks_seller": 0,
     "feasible_deal_rate": 0.9986111111111111,
     "margin_kept": 0.6903620233142628,
-    "p95_ms": 0.2603690000029246
+    "p95_ms": 0.43739999819081277
   },
   "held-out 11-15 | 7-buyer pool (public + our 4 variants)": {
     "baseline_score": 45.79611875094371,
@@ -19,7 +19,7 @@
     "deadlocks_seller": 0,
     "feasible_deal_rate": 0.9767382688584125,
     "margin_kept": 0.6991749950065623,
-    "p95_ms": 0.25835799999640585
+    "p95_ms": 0.3538999881129712
   },
   "fresh 21-25 | public bots (cooperative, hard_bargainer, manipulator)": {
     "baseline_score": 44.76229540386934,
@@ -30,7 +30,7 @@
     "deadlocks_seller": 4,
     "feasible_deal_rate": 0.9947277842704411,
     "margin_kept": 0.6798746376234277,
-    "p95_ms": 0.2822900000012396
+    "p95_ms": 0.4030999989481643
   },
   "fresh 21-25 | 7-buyer pool (public + our 4 variants)": {
     "baseline_score": 46.58042863041504,
@@ -41,6 +41,6 @@
     "deadlocks_seller": 1,
     "feasible_deal_rate": 0.9694178599236453,
     "margin_kept": 0.6950585000653343,
-    "p95_ms": 0.2507410000021082
+    "p95_ms": 0.3490999952191487
   }
 }

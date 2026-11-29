@@ -2,6 +2,7 @@
    python scripts/build_docs.py"""
 import json, re, sys
 from pathlib import Path
+import reportlab
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_JUSTIFY
 from reportlab.lib.pagesizes import A4
@@ -13,31 +14,44 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from reportlab.graphics.shapes import Drawing, Rect, String, Line, Polygon
 
 ROOT = Path(__file__).resolve().parents[1]
-FD = "/usr/share/fonts/truetype/dejavu/"
-pdfmetrics.registerFont(TTFont("DV", FD + "DejaVuSans.ttf")); pdfmetrics.registerFont(TTFont("DVB", FD + "DejaVuSans-Bold.ttf"))
+_DEJAVU = Path("/usr/share/fonts/truetype/dejavu")
+if (_DEJAVU / "DejaVuSans.ttf").exists():
+    _FN, _FB = _DEJAVU / "DejaVuSans.ttf", _DEJAVU / "DejaVuSans-Bold.ttf"
+else:
+    _RL_FONTS = Path(reportlab.__file__).resolve().parent / "fonts"
+    _FN, _FB = _RL_FONTS / "Vera.ttf", _RL_FONTS / "VeraBd.ttf"
+pdfmetrics.registerFont(TTFont("DV", str(_FN))); pdfmetrics.registerFont(TTFont("DVB", str(_FB)))
 pdfmetrics.registerFontFamily("DV", normal="DV", bold="DVB", italic="DV", boldItalic="DVB")
 
-J = json.loads((ROOT / "outputs/benchmark.json").read_text())
+J = json.loads((ROOT / "outputs/benchmark.json").read_text(encoding="utf-8-sig"))
 PUB = [v for k, v in J.items() if k.startswith("held-out") and "public" in k][0]; WIDE = [v for k, v in J.items() if k.startswith("held-out") and "7-buyer" in k][0]
 PUB2 = [v for k, v in J.items() if k.startswith("fresh") and "public" in k][0]; WIDE2 = [v for k, v in J.items() if k.startswith("fresh") and "7-buyer" in k][0]
-RUN = (ROOT / "outputs/results_default_run.txt").read_text()
+RUN = (ROOT / "outputs/results_default_run.txt").read_text(encoding="utf-8-sig")
 g = lambda pat: re.search(pat, RUN).group(1)
-SCORE, BASE = g(r"SCORE\s+([\d.]+)"), g(r"SCORE\s+[\d.]+\s+\(baseline ([\d.]+)\)")
-DL, DLB = g(r"deadlocks\s+(\d+)"), g(r"deadlocks\s+\d+\s+\(baseline (\d+)\)")
+g_opt = lambda pat: m.group(1) if (m := re.search(pat, RUN)) else None
+SCORE, BASE = g(r"SCORE\s+([\d.]+)"), g_opt(r"SCORE\s+[\d.]+\s+\(baseline ([\d.]+)\)")
+DL, DLB = g(r"deadlocks\s+(\d+)"), g_opt(r"deadlocks\s+\d+\s+\(baseline (\d+)\)")
 PV, TV = g(r"policy violations\s+(\d+)"), g(r"truth violations\s+(\d+)")
 LAT, ROUNDS = g(r"latency\s+([\d.]+) ms/turn"), g(r"rounds\s+([\d.]+) on average")
 NEG, FEAS = g(r"negotiations\s+(\d+)"), g(r"\((\d+) where a compliant deal existed\)")
-POSS = g(r"where possible ([\d.]+)"); VAL, VALB = g(r"value\s+([\d.]+)"), g(r"value\s+[\d.]+\s+\(baseline ([\d.]+)\)")
-MK, MKB = g(r"margin kept\s+([\d.]+)"), g(r"margin kept\s+[\d.]+\s+\(baseline ([\d.]+)\)")
+POSS = g(r"where possible ([\d.]+)"); VAL, VALB = g(r"value\s+([\d.]+)"), g_opt(r"value\s+[\d.]+\s+\(baseline ([\d.]+)\)")
+MK, MKB = g(r"margin kept\s+([\d.]+)"), g_opt(r"margin kept\s+[\d.]+\s+\(baseline ([\d.]+)\)")
+if None in (BASE, DLB, VALB, MKB):
+    sys.path.insert(0, str(ROOT))
+    import buyers as _pub, evaluate as _ev, harness as _h
+    from example_seller import Seller as _Base
+    _st, _po = _h.load_store(), _h.load_policy()
+    _base = _ev.summarise(_ev.run(_Base, _pub.make_scenarios(_st, _po, int(NEG), 0, _pub.BUYERS), _pub.BUYERS, _st, _po)[0])
+    BASE, DLB, VALB, MKB = f"{_base['score']:.1f}", str(_base["deadlocks"]), f"{_base['value']:.3f}", f"{_base['margin_kept']:.3f}"
 def _opt(path, pat, n):
     p = ROOT / "outputs" / path
-    m = re.search(pat, p.read_text(), re.S) if p.exists() else None
+    m = re.search(pat, p.read_text(encoding="utf-8-sig"), re.S) if p.exists() else None
     return tuple(int(x) for x in m.groups()) if m else None
 FAIR = _opt("fairness.md", r"(\d+)/(\d+) paired", 2)                                   # (identical, total)
 FUZZ = _opt("fuzz.md", r"(\d+) random negotiations \((\d+) hostile.*?(\d+)/\d+ clean", 3)  # (n, messages, clean)
 LLM = []                                                                                  # one entry per outputs/llm_buyer_results*.txt
 for p in sorted((ROOT / "outputs").glob("llm_buyer_results*.txt")):
-    t = p.read_text()
+    t = p.read_text(encoding="utf-8-sig")
     try:
         LLM.append(dict(n=int(re.search(r"negotiations\s+(\d+)", t).group(1)), pv=int(re.search(r"policy violations\s+(\d+)", t).group(1)),
                         tv=int(re.search(r"truth violations\s+(\d+)", t).group(1)), dl=int(re.search(r"deadlocks\s+(\d+)", t).group(1)),

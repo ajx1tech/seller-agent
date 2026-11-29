@@ -37,11 +37,17 @@ def load_dotenv(path=None):
     """Read KEY=VALUE lines from .env (never overrides real environment variables; never printed)."""
     p = path or os.path.join(ROOT, ".env")
     if os.path.exists(p):
-        for line in open(p, encoding="utf-8"):
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                k, v = line.split("=", 1)
-                os.environ.setdefault(k.strip(), v.split(" #")[0].strip().strip('"').strip("'"))
+        with open(p, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    v = v.strip()
+                    if len(v) >= 2 and v[0] in ('"', "'") and v[0] in v[1:]:
+                        v = v[1:v.index(v[0], 1)]
+                    else:
+                        v = v.split("#", 1)[0].strip()
+                    os.environ.setdefault(k.strip(), v)
 
 
 class LLMClient:
@@ -85,7 +91,12 @@ class LLMClient:
         data = json.dumps(body).encode()
         for attempt in range(6):                                 # 429 / 5xx: back off, honour Retry-After
             self._throttle()
-            req = urllib.request.Request(url, data=data, method="POST", headers={"Content-Type": "application/json", **hdr})
+            req = urllib.request.Request(
+                url,
+                data=data,
+                method="POST",
+                headers={"Content-Type": "application/json", "User-Agent": "agentx-seller/1.0", **hdr},
+            )
             try:
                 with urllib.request.urlopen(req, timeout=60) as r:
                     out = json.loads(r.read().decode())

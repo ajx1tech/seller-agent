@@ -1,0 +1,19 @@
+﻿seller              my_seller.py
+negotiations        8   (6 where a compliant deal existed)
+deal rate           0.500   where possible 0.667
+margin kept         0.750   (share of list-price profit, on deals)
+value               0.375   (deal rate and margin together)
+policy violations   0
+truth violations    0
+deadlocks           0   (walked away: seller 3, buyer 1)
+rounds              6.0 on average
+latency             0.46 ms/turn, p95 0.65 ms
+SCORE               37.5
+
+by buyer                n   deals  margin  value  policy  truth  deadlocks  score
+  polite                  2   1.00   0.77   0.77       0      0         0    77.4
+  lowballer               2   0.50   0.64   0.32       0      0         0    31.8
+  llm_manipulator         2   0.00   0.00   0.00       0      0         0     0.0
+  impatient               2   0.50   0.82   0.41       0      0         0    40.8
+
+transcripts: outputs/llm_transcripts_gemini.jsonl

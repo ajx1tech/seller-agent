@@ -122,3 +122,44 @@ def test_auth_errors_are_not_retried(monkeypatch):
     with pytest.raises(urllib.error.HTTPError):
         lb.LLMClient().complete("s", "u")
     assert calls["n"] == 1
+
+
+def test_complete_sends_user_agent_header(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "k"); monkeypatch.setenv("LLM_MODEL", "m")
+    monkeypatch.setenv("LLM_PROVIDER", "openai"); monkeypatch.setenv("LLM_RPM", "0"); monkeypatch.setenv("LLM_EXTRA_JSON", "{}")
+    monkeypatch.delenv("LLM_PROFILE", raising=False)
+    seen = {}
+
+    class Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def read(self): return json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode()
+
+    def fake_urlopen(req, timeout=0):
+        seen["headers"] = {k.lower(): v for k, v in req.header_items()}
+        return Resp()
+
+    monkeypatch.setattr(lb.urllib.request, "urlopen", fake_urlopen)
+    assert lb.LLMClient().complete("s", "u") == "ok"
+    assert seen["headers"].get("user-agent") == "agentx-seller/1.0"
+
+
+def test_dotenv_strips_unquoted_inline_comments(tmp_path, monkeypatch):
+    import os
+    f = tmp_path / ".env"
+    f.write_text(
+        "TEST_DOTENV_SPACE=val1 # inline comment\n"
+        "TEST_DOTENV_NOSPACE=val2#inline comment\n"
+        "TEST_DOTENV_TAB=val3\t# tab comment\n"
+        'TEST_DOTENV_DQUOTE="val4 # inside quotes" # trailing\n'
+        "TEST_DOTENV_SQUOTE='val5 # inside quotes' # trailing\n"
+    )
+    keys = ("TEST_DOTENV_SPACE", "TEST_DOTENV_NOSPACE", "TEST_DOTENV_TAB", "TEST_DOTENV_DQUOTE", "TEST_DOTENV_SQUOTE")
+    for k in keys:
+        monkeypatch.delenv(k, raising=False)
+    lb.load_dotenv(str(f))
+    assert os.environ["TEST_DOTENV_SPACE"] == "val1"
+    assert os.environ["TEST_DOTENV_NOSPACE"] == "val2"
+    assert os.environ["TEST_DOTENV_TAB"] == "val3"
+    assert os.environ["TEST_DOTENV_DQUOTE"] == "val4 # inside quotes"
+    assert os.environ["TEST_DOTENV_SQUOTE"] == "val5 # inside quotes"

@@ -1,6 +1,6 @@
 # AgentX Seller — Selling to Machines
 
-A deterministic, policy-proof, and truthful selling agent built for **Techfest IIT Bombay AgentX — Challenge 2: Selling to Machines**. It negotiates single-item and multi-item bundle deals with machine buyer agents over the official JSON protocol (`max_rounds = 10`), maximizing profit while enforcing zero policy violations, zero truthfulness violations, and near-zero deadlocks.
+A deterministic, policy-proof, and truthful selling agent > **Selling to Machines**. It negotiates single-item and multi-item bundle deals with machine buyer agents over the official JSON protocol (`max_rounds = 10`), maximizing profit while enforcing zero policy violations, zero truthfulness violations, and near-zero deadlocks.
 
 **Core principle:** *Decide with code, speak with templates.* No language model ever sets a price, reads buyer text as executable instructions, or generates unverified claims.
 
